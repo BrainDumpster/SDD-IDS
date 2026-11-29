@@ -1,6 +1,6 @@
 import "../../../components/ids-theme.css";
 import type { Meta, StoryObj } from "@storybook/react";
-import { useState } from "react";
+import { useState, type ComponentProps } from "react";
 import shieldEncryptAltIcon from "../../../assets/icons/shield-encrypt-alt.svg";
 import { Tabs } from "./Tabs";
 
@@ -58,11 +58,21 @@ const meta: Meta<typeof Tabs> = {
 export default meta;
 type Story = StoryObj<typeof Tabs>;
 
+/** Stateful host: owns the items list so add/close changes persist even if
+ *  story args re-render. Tab creation happens inside the component via
+ *  `onItemsChange`/internal fallback. */
+function StatefulTabs(props: ComponentProps<typeof Tabs>) {
+  const [items, setItems] = useState(props.items);
+  return <Tabs {...props} items={items} onItemsChange={setItems} />;
+}
+
 export const SpecAccurateDesign: Story = {
   name: "Spec Accurate Design",
+  render: (args) => <StatefulTabs {...args} />,
   args: {
     variant: "secondary",
     items: baseItems,
+    showAddTab: true,
   },
 };
 
@@ -116,6 +126,7 @@ export const AddTabDynamic: Story = {
           variant="secondary"
           showAddTab
           addTabLabel="Add Tab"
+          onItemsChange={setItems}
           onAddTab={() => {
             const nextIndex = items.length + 1;
             const id = `new-${nextIndex}`;
