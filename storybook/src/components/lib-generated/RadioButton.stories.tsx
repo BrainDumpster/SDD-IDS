@@ -248,6 +248,7 @@ export const RadioButtonGroup: StoryObj<
   IdsRadioGroupProps & { showIcon?: boolean; checked?: boolean; dataState?: IdsRadioDataState }
 > = {
   name: "Radio Button Group",
+  parameters: { controls: { sort: "alpha" } },
   argTypes: {
     showLabel: { control: "boolean" },
     required: { control: "boolean" },

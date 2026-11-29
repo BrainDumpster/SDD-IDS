@@ -38,6 +38,14 @@
   justify-content: center;
 }
 
+/* Error (red) icon always sits on the first text line and stays there when the
+   message wraps to multiple lines; 2px optically centres the 16px icon on the
+   first 20px line ((20 - 16) / 2 = 2px). */
+.ids-error-icon {
+  align-self: flex-start;
+  margin-top: 2px;
+}
+
 .ids-helper-icon > *,
 .ids-error-icon > * {
   width: 16px;
@@ -50,10 +58,17 @@
 .ids-helper-text,
 .ids-error-text {
   min-width: 0;
+  /* Cap the message at 900px and wrap past it (long unbreakable strings too). */
+  max-width: 900px;
+  overflow-wrap: break-word;
 }
 
-.ids-helper-text {
-  max-width: 900px;
-  /* Keep natural width up to the 900px cap — only wrap once the limit is hit. */
-  flex-shrink: 0;
+/* Error message is capped at 2 lines; anything longer is truncated with an
+   ellipsis (wraps up to the 900px cap, then clamps). */
+.ids-error-text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
 }

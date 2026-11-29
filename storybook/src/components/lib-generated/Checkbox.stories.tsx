@@ -245,6 +245,7 @@ export const Controlled: Story = {
 
 export const CheckboxGroup: StoryObj<IdsCheckboxGroupProps & { showIcon?: boolean }> = {
   name: "Checkbox Group",
+  parameters: { controls: { sort: "alpha" } },
   argTypes: {
     showLabel: { control: "boolean" },
     required: { control: "boolean" },
