@@ -11,7 +11,6 @@ import {
 import type { Meta, StoryObj } from "@storybook/react";
 
 import { IdsBreadcrumb } from "./IdsBreadcrumb";
-import { IdsButton } from "./IdsButton";
 
 
 
@@ -149,24 +148,6 @@ export const Default: Story = {
 
     >
 
-      <IdsButton
-
-        style={{
-
-          position: "absolute",
-
-          top: 8,
-
-          right: 8,
-
-        }}
-
-      >
-
-        Action
-
-      </IdsButton>
-
       <IdsBreadcrumb {...args} />
 
     </div>
@@ -200,15 +181,6 @@ export const Truncation: Story = {
         borderRadius: 4,
       }}
     >
-      <IdsButton
-        style={{
-          position: "absolute",
-          top: 8,
-          right: 8,
-        }}
-      >
-        Action
-      </IdsButton>
       <IdsBreadcrumb {...args} />
     </div>
   ),
@@ -238,15 +210,6 @@ export const MixedLengths: Story = {
         borderRadius: 4,
       }}
     >
-      <IdsButton
-        style={{
-          position: "absolute",
-          top: 8,
-          right: 8,
-        }}
-      >
-        Action
-      </IdsButton>
       <IdsBreadcrumb {...args} />
     </div>
   ),
