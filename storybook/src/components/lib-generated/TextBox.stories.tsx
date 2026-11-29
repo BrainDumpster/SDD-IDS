@@ -69,6 +69,8 @@ const meta: Meta<IdsTextBoxProps> = {
     state: "default",
     label: "Label:",
     showLabel: true,
+    labelPosition: "left",
+    showInfoIcon: false,
     required: false,
     placeholder: "Placeholder Text",
     showIcon: true,
@@ -87,6 +89,8 @@ const meta: Meta<IdsTextBoxProps> = {
     disabled: { control: "boolean" },
     invalid: { control: "boolean" },
     showLabel: { control: "boolean" },
+    labelPosition: { control: "radio", options: ["left", "top"] },
+    showInfoIcon: { control: "boolean" },
     required: { control: "boolean" },
     showIcon: { control: "boolean" },
     selectTextOnFocus: { control: "boolean" },
@@ -97,17 +101,27 @@ const meta: Meta<IdsTextBoxProps> = {
 export default meta;
 type Story = StoryObj<IdsTextBoxProps>;
 
-export const SpecAccurateDesign: StoryObj<IdsTextBoxProps & { width: number }> = {
+export const SpecAccurateDesign: StoryObj<
+  IdsTextBoxProps & { width: number; content: "empty" | "filled" }
+> = {
   name: "Spec Accurate Design",
-  args: { width: 360 },
+  args: { width: 360, content: "empty" },
   argTypes: {
     width: {
       name: "width",
       description: "Container width in px — the field fills it (clamped 186–700px).",
-      control: { type: "range", min: 186, max: 700, step: 1 },
+      control: { type: "number", min: 186, max: 700, step: 1 },
+    },
+    content: {
+      name: "content",
+      description: "Empty shows the placeholder; Filled shows a sample value.",
+      control: "radio",
+      options: ["empty", "filled"],
     },
   },
   parameters: {
+    // Top-align so a resized text area grows downward instead of from the centre.
+    layout: "padded",
     docs: {
       description: {
         story:
@@ -116,11 +130,19 @@ export const SpecAccurateDesign: StoryObj<IdsTextBoxProps & { width: number }> =
       },
     },
   },
-  render: ({ width, ...args }) => {
+  render: ({ width, content, ...args }) => {
     const isError = args.state === "error" || args.invalid;
+    // Clamp to the 186–700px range even when a value outside it is typed in.
+    const clampedWidth = Math.min(700, Math.max(186, Number(width) || 186));
     return (
-      <div style={{ width, maxWidth: "100%" }}>
-        <IdsTextBox {...args}>
+      <div className="text-box-width-demo">
+        {/* Width sizes the field area only — the form label is not counted. */}
+        <style>{`.text-box-width-demo [data-ids="ids-text-box"]{width:${clampedWidth}px;max-width:100%;flex:0 0 auto;}`}</style>
+        <IdsTextBox
+          {...args}
+          key={content}
+          defaultValue={content === "filled" ? "Filled Text" : undefined}
+        >
           {isError ? (
             <IdsError>
               <IdsErrorText>Error message</IdsErrorText>
