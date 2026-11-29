@@ -199,7 +199,7 @@
   background: var(--color-background-controls-strong);
   box-shadow:
     inset 0 0 0 var(--border-width-border-1) var(--color-border-brand-transparent-brand),
-    0 0 0 var(--scale-2) var(--color-border-gray-white),
+    0 0 0 var(--scale-2) var(--color-border-focus-ring-1),
     0 0 0 var(--scale-4) var(--color-border-brand-base);
 }
 
@@ -234,7 +234,7 @@
   background: var(--color-background-controls-light);
   box-shadow:
     inset 0 0 0 var(--border-width-border-1) var(--color-border-brand-base),
-    0 0 0 var(--scale-2) var(--color-border-gray-white),
+    0 0 0 var(--scale-2) var(--color-border-focus-ring-1),
     0 0 0 var(--scale-4) var(--color-border-brand-base);
 }
 
@@ -265,7 +265,7 @@
   background: var(--color-background-controls-light);
   box-shadow:
     inset 0 0 0 var(--border-width-border-1) transparent,
-    0 0 0 var(--scale-2) var(--color-border-gray-white),
+    0 0 0 var(--scale-2) var(--color-border-focus-ring-1),
     0 0 0 var(--scale-4) var(--color-border-brand-base);
 }
 
@@ -296,7 +296,7 @@
   box-shadow:
     inset 0 0 0 var(--border-width-border-1)
       var(--color-border-alerting-critical-transparent-base),
-    0 0 0 var(--scale-2) var(--color-border-gray-white),
+    0 0 0 var(--scale-2) var(--color-border-focus-ring-1),
     0 0 0 var(--scale-4) var(--color-border-brand-base);
 }
 
@@ -343,7 +343,7 @@
   );
   box-shadow:
     inset 0 0 0 var(--border-width-border-1) transparent,
-    0 0 0 var(--scale-2) var(--color-border-gray-white),
+    0 0 0 var(--scale-2) var(--color-border-focus-ring-1),
     0 0 0 var(--scale-4) var(--color-border-brand-base);
 }
 
