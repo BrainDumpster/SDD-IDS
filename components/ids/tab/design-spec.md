@@ -97,7 +97,7 @@ Do **not** duplicate the light matrix. Selected-tab baseline rules are identical
   - Selecting a tab from the dropdown makes it active and swaps it with the tab immediately left of the `More` trigger; the displaced tab moves into the dropdown.
   - The `More` trigger label stays `More` — only the tab left of the trigger trades places with the selected menu option.
   - Overflow trigger remains last item in tab row.
-  - The `More` menu is rendered with the shared IDS single-select dropdown menu (`DropdownMenu` from `lib/react/ids/dropdown-shared`): listbox semantics with `menuitemradio` options, Base UI anchored positioning, and the shared keyboard model (single-select closes on pick, focus returns to trigger). `DropdownMenu` offers no trigger styling hook (its `Menu.Trigger` is `all: unset`), so the tab look is carried by the trigger's content box (`ids-tab-button` + variant class); a module CSS rule mirrors the focus-visible ring from the focused button onto that box.
+  - The `More` menu is rendered with the shared IDS single-select dropdown menu (`DropdownMenu` from `lib/react/ids/dropdown-shared`): listbox semantics with `menuitemradio` options, Base UI anchored positioning, and the shared keyboard model (Enter/Space on the focused `More` trigger opens the menu and moves focus to the selected option — the first option when none is selected; single-select closes on pick, focus returns to trigger). `DropdownMenu` offers no trigger styling hook (its `Menu.Trigger` is `all: unset`), so the tab look is carried by the trigger's content box (`ids-tab-button` + variant class); a module CSS rule mirrors the focus-visible ring from the focused button onto that box.
 - Secondary tabs:
   - Should be default variant.
   - Left-aligned.

@@ -646,6 +646,12 @@ export function IdsTabs({
                     id: tab.id,
                     value: tab.id,
                     label: tab.label,
+                    /* Single-select option rows (menuitemradio): required for
+                       the shared keyboard model to find focusable options —
+                       Enter/Space on the More trigger then opens the menu and
+                       moves focus to the selected option (first option when
+                       none is selected), like IdsDropdownSingleSelect. */
+                    selectable: true,
                     disabled: tab.disabled,
                     onClick: () => {
                       if (!tab.disabled) selectTab(tab.id, tab.label, "overflow");
