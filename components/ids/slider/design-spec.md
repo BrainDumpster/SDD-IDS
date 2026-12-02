@@ -39,12 +39,12 @@ Element-part references from Figma:
 - Marker/track/shape part measurements (`22459:38985`):
   - small marker visual dot: `8px` diameter
   - large marker thumb: `16px x 16px`
-  - focus halo around marker: `22px x 22px` footprint (`22505:177044`)
+  - focus ring around marker: `22px x 22px` footprint (`22505:177044`) — a `2px` white gap ring plus a `1px` brand ring, stacked as `box-shadow` (not an `outline`)
   - track thickness: `4px`
   - range selector sample width: `68px` container with two 16px thumbs and center selected rail
 - Runtime width: container-driven (`width: 100%`), sample widths are reference only.
 - Slider row height in examples: `80px`; runtime can exceed this when value labels and/or value input are enabled.
-- Value labels are rendered below the corresponding thumb centerline.
+- Value labels are rendered below the corresponding thumb centerline, in Body 2 typography (`line-height: var(--font-line-height-line-height-20)`).
 - Optional value input boxes (single/range) follow IDS compact text-input geometry: `32px` height with horizontal padding `var(--padding-padding-16)`.
 - Range value input mode renders two `32px` text boxes with a centered separator slot (`"-"`) between them.
 
@@ -56,7 +56,7 @@ Element-part references from Figma:
 | Track (`SliderRail`) | thickness | `4px` | `.Slider-Element-Parts` `22459:38985`; selected fill `var(--color-icon-brand-base)` on `22459:38998` (`get_variable_defs`) |
 | Track (`SliderRail`) | unselected outline | closed 4-side `var(--color-border-gray-disabled)` via inset shadows (runtime closes L/R ends; Figma part `22459:39002` shows top/bottom only) | runtime parity across React/Angular/Lit |
 | Range selector | sample width | `68px` (two 16px thumbs + selected rail) | `22459:39004` / `22459:39013` |
-| Focus halo | footprint | `22px` × `22px` | marker states `22505:177044` |
+| Focus ring | footprint / composition | `22px` × `22px` — inner `2px` white gap ring (`var(--color-text-gray-white)`) + outer `1px` brand ring (`var(--color-border-brand-base)`), via `box-shadow` | marker states `22505:177044` |
 | Value input | height | `32px` | compact text-input; padding `var(--padding-padding-16)` |
 
 ## Tokens
@@ -70,7 +70,7 @@ Verified slider tokens from `22459:38985` and `22505:177044`:
 - `var(--color-text-gray-disabled)` (disabled value-under-thumb text)
 - `var(--color-background-gray-light)` (unselected rail and disabled unselected small marker fill surface)
 - `var(--color-border-gray-disabled)` (unselected small marker border and disabled outlines)
-- `var(--color-text-gray-white)` (marker inner/focus contrast asset in marker state component)
+- `var(--color-text-gray-white)` (marker inner contrast, and the `2px` focus gap ring between the thumb and the brand ring)
 
 Supporting semantic tokens used by slider compositions:
 - `var(--color-background-surface-component)`
@@ -89,7 +89,7 @@ Supporting semantic tokens used by slider compositions:
 | Large marker (`16px`) | default | `var(--color-icon-brand-base)` | none | value label `var(--color-text-brand-base)` |
 | Large marker (`16px`) | hover | `var(--color-icon-brand-strong)` | none | value label `var(--color-text-brand-base)` |
 | Large marker (`16px`) | press | `var(--color-icon-brand-stronger)` | none | value label `var(--color-text-brand-base)` |
-| Large marker (`16px`) | focus-visible | marker uses current interactive fill | outer ring `var(--color-border-brand-base)` | value label unchanged |
+| Large marker (`16px`) | focus-visible | marker uses current interactive fill | `2px` white gap ring (`var(--color-text-gray-white)`) + `1px` brand ring (`var(--color-border-brand-base)`) | value label unchanged |
 | Large marker (`16px`) | disabled | `var(--color-icon-gray-disabled)` | none | value label `var(--color-text-gray-disabled)` |
 | Endpoint label (`SliderMinLabel`/`SliderMaxLabel`) | default | n/a | n/a | `var(--color-text-gray-neutral)` |
 | Endpoint label (`SliderMinLabel`) | min-active | n/a | n/a | `var(--color-text-brand-base)` |
@@ -196,7 +196,7 @@ Contract mirror: `component-contracts/ids/slider.contract.ts`
 
 ### Per-slot style contract
 - `SliderRail` height is `4px`, tokenized via rail tokens.
-- `SliderThumb` size is `16px`; focus ring footprint extends to `22px`.
+- `SliderThumb` size is `16px`; the focus ring extends to a `22px` footprint — a `2px` white gap ring plus a `1px` brand ring, drawn as `box-shadow` (no `outline`).
 - `SliderTick` (small marker) uses `8px` visual dot style.
 - `SliderTick` not-selected state is outline-only (transparent fill + tokenized border).
 - Selected track segment and selected ticks use `var(--color-icon-brand-base)`.
