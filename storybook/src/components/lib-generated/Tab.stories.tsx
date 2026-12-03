@@ -78,7 +78,6 @@ const meta: Meta<IdsTabsProps> = {
     surface: "elevated",
     allowAddTab: false,
     addTabLabel: "Add Tab",
-    overflow: true,
     moreLabel: "More",
     defaultActiveItemId: "overview",
   },
@@ -87,14 +86,48 @@ const meta: Meta<IdsTabsProps> = {
     variant: { control: "select", options: ["primary", "secondary"] },
     surface: { control: "select", options: ["elevated", "transparent"] },
     allowAddTab: { control: "boolean" },
-    overflow: { control: "boolean" },
     addTabLabel: { control: "text" },
     moreLabel: { control: "text" },
   },
+  // Default render for args-driven stories; stories with their own `render`
+  // (e.g. AddTabDynamic, NestedHierarchy) are unaffected.
+  render: (args) => <StatefulIdsTabs {...args} />,
 };
 
 export default meta;
 type Story = StoryObj<IdsTabsProps>;
+
+/** Stateful host for args-driven stories: owns `items`/`activeItemId` so
+ *  add/close/overflow mutations persist. Storybook injects an action-stub
+ *  `onAddTab` (a no-op), so the click must be handled here. */
+function StatefulIdsTabs(props: IdsTabsProps) {
+  const [items, setItems] = useState<IdsTabItemInput[]>(props.items ?? []);
+  const [activeId, setActiveId] = useState(props.defaultActiveItemId);
+  return (
+    <IdsTabs
+      {...props}
+      items={items}
+      overflow
+      activeItemId={activeId}
+      onActiveItemChange={setActiveId}
+      onItemsChange={setItems}
+      onAddTab={() => {
+        const nextIndex = items.length + 1;
+        const id = `new-${nextIndex}`;
+        setItems((prev) => [
+          ...prev,
+          {
+            id,
+            label: `Tab ${nextIndex}`,
+            content: `Content for Tab ${nextIndex}.`,
+          },
+        ]);
+        setActiveId(id);
+        props.onAddTab?.();
+      }}
+    />
+  );
+}
 
 export const SpecAccurateDesign: Story = {
   name: "Spec Accurate Design",
@@ -102,6 +135,7 @@ export const SpecAccurateDesign: Story = {
     type: "secondary",
     items: baseItems,
     defaultActiveItemId: "overview",
+    allowAddTab: true,
   },
 };
 
@@ -156,13 +190,15 @@ export const OverflowResponsive: Story = {
     items: overflowItems,
     type: "secondary",
     allowAddTab: false,
-    overflow: true,
   },
-  render: (args) => (
-    <div style={{ maxWidth: 560 }}>
-      <IdsTabs {...args} />
-    </div>
-  ),
+  render: (args) => {
+    const [items, setItems] = useState(args.items ?? overflowItems);
+    return (
+      <div style={{ maxWidth: 560 }}>
+        <IdsTabs {...args} items={items} onItemsChange={setItems} />
+      </div>
+    );
+  },
 };
 
 export const AddTabDynamic: Story = {

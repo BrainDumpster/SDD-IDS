@@ -1,12 +1,12 @@
 import { Menu } from "@base-ui-components/react/menu";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import shapePlusIcon from "../../../assets/icons/shape-plus.svg";
-import stateAddCircSolidIcon from "../../../assets/icons/state-add-circ-solid.svg";
 import shapeXIcon from "../../../assets/icons/shape-x.svg";
+import { IdsIcon } from "@ids/react/icon";
 import synapseMenuStyles from "./SynapseDropdownActionMenu.module.css";
 import styles from "./Tabs.module.css";
 import { Icon } from "./Icon";
+import { IdsIconButton } from "./IdsIconButton";
 import { Badge } from "./Badge";
 import {
   computeTabOverflowMenuItems,
@@ -32,6 +32,8 @@ interface TabsProps {
   defaultActiveTabId?: string;
   showAddTab?: boolean;
   onAddTab?: () => void;
+  /** Fired when internal tab order/content changes (overflow swap, close). */
+  onItemsChange?: (items: TabItem[]) => void;
   addTabLabel?: string;
   minTabWidth?: number;
   maxTabWidth?: number;
@@ -48,6 +50,7 @@ export function Tabs({
   defaultActiveTabId,
   showAddTab = false,
   onAddTab,
+  onItemsChange,
   addTabLabel = "Add Tab",
   minTabWidth = 80,
   maxTabWidth = 250,
@@ -64,16 +67,17 @@ export function Tabs({
     defaultActiveTabId ?? items[0]?.id ?? "",
   );
   const [visibleCount, setVisibleCount] = useState<number>(items.length);
-  const [overflowLabel, setOverflowLabel] = useState<string | null>(null);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     setTabs(items);
-    if (!items.some((t) => t.id === activeTabId)) {
-      setActiveTabId(defaultActiveTabId ?? items[0]?.id ?? "");
-    }
-  }, [items, activeTabId, defaultActiveTabId]);
+    setActiveTabId((current: string) =>
+      items.some((t) => t.id === current)
+        ? current
+        : (defaultActiveTabId ?? items[0]?.id ?? ""),
+    );
+  }, [items, defaultActiveTabId]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const list = listRef.current;
     if (!list) return;
     const recomputeVisibleCount = () => {
@@ -112,18 +116,13 @@ export function Tabs({
 
   const activeTab = tabs.find((t) => t.id === activeTabId) ?? tabs[0];
 
-  useEffect(() => {
-    if (hiddenTabs.length === 0 && overflowLabel !== null) {
-      setOverflowLabel(null);
-    }
-  }, [hiddenTabs.length, overflowLabel]);
-
   const closeTab = (id: string) => {
     if (tabs.length <= 1) return;
     const idx = tabs.findIndex((t) => t.id === id);
     if (idx < 0) return;
     const nextTabs = tabs.filter((t) => t.id !== id);
     setTabs(nextTabs);
+    onItemsChange?.(nextTabs);
     if (activeTabId === id) {
       const nextActive = nextTabs[idx] ?? nextTabs[idx - 1] ?? nextTabs[0];
       if (nextActive) setActiveTabId(nextActive.id);
@@ -132,12 +131,45 @@ export function Tabs({
 
   const handleVisibleTabSelect = (id: string) => {
     setActiveTabId(id);
-    setOverflowLabel(null);
   };
 
-  const handleHiddenTabSelect = (id: string, label: string) => {
+  const handleHiddenTabSelect = (id: string) => {
+    // Swap the selected hidden tab with the last visible tab (the one next
+    // to the More trigger); the displaced tab moves into the menu.
+    const idx = tabs.findIndex((t) => t.id === id);
+    if (idx >= visibleCount) {
+      const swapIdx = Math.max(0, visibleCount - 1);
+      const next = [...tabs];
+      next[swapIdx] = tabs[idx]!;
+      next[idx] = tabs[swapIdx]!;
+      setTabs(next);
+      onItemsChange?.(next);
+    }
     setActiveTabId(id);
-    setOverflowLabel(label);
+  };
+
+  const addCounterRef = useRef(0);
+
+  const handleAddTab = () => {
+    // Always append locally — the button must work even when the consumer
+    // didn't wire onAddTab (Storybook also injects an action-stub `onAddTab`,
+    // so a truthy prop doesn't guarantee a real handler). A consumer that
+    // appends via `onAddTab` resyncs through the `items` effect — net one tab.
+    const nextIndex = tabs.length + 1;
+    const id = `tab-added-${++addCounterRef.current}`;
+    setTabs([
+      ...tabs,
+      {
+        id,
+        label: `Tab ${nextIndex}`,
+        panel: `Content for Tab ${nextIndex}.`,
+      },
+    ]);
+    if (onAddTab) {
+      onAddTab();
+    } else {
+      setActiveTabId(id);
+    }
   };
 
   return (
@@ -174,25 +206,44 @@ export function Tabs({
                 ) : null}
               </span>
               {(item.closable ?? isSynapse) ? (
-                <span
-                  className={styles.close}
-                  role="button"
-                  aria-label={`Close ${item.label}`}
-                  tabIndex={0}
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    closeTab(item.id);
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
+                isSynapse ? (
+                  /* Synapse keeps the spec's padded shape-x span close. */
+                  <span
+                    className={styles.close}
+                    role="button"
+                    aria-label={`Close ${item.label}`}
+                    tabIndex={0}
+                    onClick={(e) => {
                       e.stopPropagation();
                       closeTab(item.id);
-                    }
-                  }}
-                >
-                  <img src={shapeXIcon} alt="" className={styles.closeIcon} />
-                </span>
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        closeTab(item.id);
+                      }
+                    }}
+                  >
+                    <img src={shapeXIcon} alt="" className={styles.closeIcon} />
+                  </span>
+                ) : (
+                  /* Design-spec TabClose: IDS Icon Button (ghost neutral · small).
+                     click + keydown stopped so the tab doesn't select. */
+                  <IdsIconButton
+                    className={styles.closeButton}
+                    variant="ghostNeutral"
+                    size="small"
+                    shape="ctrl-close-16"
+                    ariaLabel={`Close ${item.label}`}
+                    data-slot="ids-tab-button-close"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      closeTab(item.id);
+                    }}
+                    onKeyDown={(e) => e.stopPropagation()}
+                  />
+                )
               ) : null}
             </button>
           ))}
@@ -202,7 +253,6 @@ export function Tabs({
               <Menu.Trigger
                 className={[
                   styles.moreTrigger,
-                  overflowLabel ? styles.moreTriggerSelected : "",
                   variant === "primary"
                     ? styles.moreTriggerPrimary
                     : styles.moreTriggerSecondary,
@@ -211,7 +261,7 @@ export function Tabs({
                   .join(" ")}
                 aria-label="More tabs"
               >
-                {overflowLabel ?? moreLabel}
+                {moreLabel}
                 <Icon
                   shapeName={TAB_OVERFLOW_MORE_ICON_SLUG}
                   size={TAB_OVERFLOW_MORE_ICON_SIZE_PX}
@@ -227,7 +277,7 @@ export function Tabs({
                       <Menu.Item
                         key={tab.id}
                         className={isSynapse ? synapseMenuStyles.optionRow : styles.moreItem}
-                        onClick={() => handleHiddenTabSelect(tab.id, tab.label)}
+                        onClick={() => handleHiddenTabSelect(tab.id)}
                       >
                         {tab.label}
                       </Menu.Item>
@@ -246,11 +296,12 @@ export function Tabs({
                 variant === "primary" ? styles.addButtonPrimary : styles.addButtonSecondary,
               ].join(" ")}
               aria-label={addTabLabel}
-              onClick={onAddTab}
+              onClick={handleAddTab}
             >
-              <img
-                src={isSynapse ? shapePlusIcon : stateAddCircSolidIcon}
-                alt=""
+              <IdsIcon
+                shape={isSynapse ? "shape-plus" : "state-add-circ-solid-ko"}
+                size={isSynapse ? 12 : 16}
+                color="currentColor"
                 className={styles.addIcon}
               />
               {isSynapse ? null : <span className={styles.addLabel}>{addTabLabel}</span>}

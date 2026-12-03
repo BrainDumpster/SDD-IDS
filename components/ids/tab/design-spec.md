@@ -94,10 +94,10 @@ Do **not** duplicate the light matrix. Selected-tab baseline rules are identical
   - Added tab is appended to ordered tab list and participates in overflow calculation.
 - Overflow (`More`) option:
   - When tabs cannot fit container width, trailing non-active tabs move into `More` dropdown.
-  - Selecting a tab from dropdown makes it active.
-  - On selection from dropdown, `More` trigger label becomes selected tab name.
-  - If user later selects a visible in-viewport tab, trigger label returns to `More`.
+  - Selecting a tab from the dropdown makes it active and swaps it with the tab immediately left of the `More` trigger; the displaced tab moves into the dropdown.
+  - The `More` trigger label stays `More` — only the tab left of the trigger trades places with the selected menu option.
   - Overflow trigger remains last item in tab row.
+  - The `More` menu is rendered with the shared IDS single-select dropdown menu (`DropdownMenu` from `lib/react/ids/dropdown-shared`): listbox semantics with `menuitemradio` options, Base UI anchored positioning, and the shared keyboard model (Enter/Space on the focused `More` trigger opens the menu and moves focus to the selected option — the first option when none is selected; single-select closes on pick, focus returns to trigger). `DropdownMenu` offers no trigger styling hook (its `Menu.Trigger` is `all: unset`), so the tab look is carried by the trigger's content box (`ids-tab-button` + variant class); a module CSS rule mirrors the focus-visible ring from the focused button onto that box.
 - Secondary tabs:
   - Should be default variant.
   - Left-aligned.
@@ -123,7 +123,7 @@ Do **not** duplicate the light matrix. Selected-tab baseline rules are identical
 | `allowAddTab` | No | Enables dynamic add-tab entry. |
 | `onAddTab()` | No | Called when add-tab action is triggered. |
 | `addTabLabel` | No | User-defined label text for add-tab action (default `"Add Tab"`). |
-| `overflow` | No | Enables responsive overflow-to-`More`; default `true`. |
+| `overflow` | No | Retained for API compatibility — overflow-to-`More` is always enabled; `false` is ignored. |
 | `moreLabel` | No | Localized fallback label (default `"More"`). |
 | `onOverflowSelection(id)` | No | Fired when item selected from overflow list. |
 | `onItemsChange(items)` | No | Optional callback when runtime adds/removes/reorders tabs. |
@@ -149,7 +149,7 @@ Runtime rules:
 ### Variant matrix
 - `type`: `primary | secondary` (`variant` accepted as compatibility alias)
 - `surface` / `hostBackground`: `elevated` (opaque / Figma `transparent=false`) | `transparent` (Figma `transparent=true`). Treat `white` as legacy alias of `elevated`.
-- `overflow`: `true | false`
+- `overflow`: always enabled at runtime (Figma `overflow=false` axis collapses to overflow-on; no consumer toggle)
 - `addTab`: `true | false`
 - item decorations: `none | icon | badge | icon+badge | alert`
 - focus and pointer states per state table
@@ -162,7 +162,7 @@ Runtime rules:
 - `TabLabel`: Body 2 tokenized typography.
 - `SelectedIndicator`: `2px`, placement depends on variant (`primary=top`, `secondary=bottom` in validated IDS examples).
 - `FocusRing`: `box-shadow` double ring — `var(--scale-2)` `var(--color-background-surface-component)` inner band + `var(--scale-4)` `var(--color-border-brand-base)` outer ring, `radius-2`, tinted `var(--color-background-brand-lighter-slate)` background. Ring is drawn **outside** the full-`38px` element (list-wrap padding keeps it unclipped); the focused tab's bottom border stays aligned with the row baseline.
-- `TabClose` (IDS tabs only): rendered as an `IdsButton` tertiary icon-only control (`variant="tertiary"`, `size="sm"`, `iconOnly`, `iconSlug="ctrl-close-16"`). The control is `24px` × `24px` (`var(--sizing-size-24)`) with `var(--padding-padding-4)` padding on all sides; the icon is tinted `var(--color-icon-gray-neutral-base)`. Synapse tabs continue to use the previous `shape-x` 12px icon in a padded span.
+- `TabClose` (IDS tabs only): rendered as an IDS Icon Button (`variant="ghostNeutral"`, `size="small"`, `shape="ctrl-close-16"`). The control is `24px` × `24px` (`var(--sizing-size-24)`) — the icon button's small shell — with its small-size `ctrl-close-16` glyph tinted `var(--color-icon-gray-neutral-base)`; hover/press/focus states and the focus ring come from the icon button. Synapse tabs continue to use the previous `shape-x` 12px icon in a padded span.
 - `OverflowTrigger`: same sizing and tab affordance as peer tab items; selected overflow trigger also uses `border-bottom: none`.
 - `AddTabTrigger`: visual parity with tab row controls; keeps accessible baseline.
 - `TabList` trailing filler: flex-grow pseudo/spacer with the same accessible `border-bottom` to continue the baseline past the last control.
@@ -173,12 +173,13 @@ Runtime rules:
 - Active tab always has one visible panel.
 - Selected tab must visually interrupt the row baseline (gap under selected / connect to panel) for every `surface` value; transparent selected must not show a continuous accessible line under the active tab.
 - Selecting a tab must emit `onTabSelect({ id, label })` with selected tab name in `label`.
-- Overflow algorithm keeps visible tab slots stable and keeps hidden tabs inside overflow collection.
+- Overflow algorithm keeps the visible slot count stable; an overflow selection swap is 1:1 so the `More` trigger and row width do not change.
 - Selecting hidden item from overflow:
   1. activates selected hidden item,
-  2. updates overflow trigger label to selected tab label,
-  3. does **not** replace visible tabs in the viewport row.
-- Selecting any visible tab after overflow selection resets overflow trigger label to `More`.
+  2. swaps it with the visible tab directly left of the `More` trigger,
+  3. moves the displaced tab into the overflow menu,
+  4. keeps the overflow trigger label as `More`,
+  5. reports the new order via `onItemsChange` so controlled parents can persist it.
 - Add-tab creates deterministic default item payload and appends to list.
 - Add-tab label is runtime input (`addTabLabel`) and must not be hardcoded in component implementations.
 
@@ -202,13 +203,12 @@ Runtime rules:
 - Missing `activeItemId` falls back to first non-disabled item.
 - Invalid `activeItemId` falls back to first non-disabled item.
 - Empty `items` input must produce deterministic placeholder tab item and placeholder content.
-- If overflow is disabled and row cannot fit, horizontal scroll is allowed as fallback.
+- Overflow is always enabled; rows that cannot fit are managed by the `More` overflow mechanism (no disabled-overflow scroll path).
 
 ### Validation checklist
 - [ ] Primary and secondary variants follow state table and indicator placement.
 - [ ] `Tab -> Tab Item -> Tab Item Content` hierarchy is preserved.
-- [ ] Overflow selection updates trigger label to selected tab name without replacing visible tabs.
-- [ ] Selecting visible tab after overflow selection restores trigger label to `More`.
+- [ ] Overflow selection swaps the chosen menu tab with the tab left of `More`, moves the displaced tab into the menu, and keeps the trigger label as `More`.
 - [ ] Add-tab dynamically appends one tab item and associated content.
 - [ ] Keyboard and ARIA behavior conforms to tabs pattern.
 - [ ] Labels and content follow usage rules (title case labels, related content, no autosave on tab switch).
@@ -218,10 +218,12 @@ Runtime rules:
 - [ ] `surface=elevated` + selected likewise shows no accessible baseline under the selected tab.
 - [ ] `ActiveTabPanel` does not use `border-top` + negative margin as a baseline underlay.
 - [ ] Tab list trailing filler (or equivalent) continues the baseline only in non-selected remaining width.
+- [ ] `TabClose` is an IDS Icon Button (`variant="ghostNeutral"`, `size="small"`, `shape="ctrl-close-16"`) — `24×24` shell, `Close <label>` accessible name, dismissal does not activate the tab.
 ## Source Mapping
 - **Component map entry:** `data/component-figma-map.json` -> `Tab`.
 - **Validated Figma node:** `30681:9530` (IDS Design Library, text and annotation board for primary/secondary, overflow, add-tab, and state examples).
 - **Figma MCP evidence:** `get_design_context(fileKey=0bHk3XhrjFhowgFkz9yLr4,nodeId=30681:9530)`, `get_variable_defs(fileKey=0bHk3XhrjFhowgFkz9yLr4,nodeId=30681:9530)`.
 ## Implementation Notes
+- **TabClose → IDS Icon Button (2026-11-25)**: Replaced the tertiary icon-only `IdsButton` close with an IDS Icon Button (`variant="ghostNeutral"`, `size="small"`, `shape="ctrl-close-16"`) — 24×24 shell, ghost-neutral glyph (`var(--color-icon-gray-neutral-base)`), states and focus ring from the component. Both React and Lit stop click + keydown propagation on the close control so it can't trigger the tab's select/Enter-Space handlers (Lit uses `data-slot="ids-tab-button-close"` since the icon button host owns `data-ids`). Synapse tabs keep the padded `shape-x` span. Angular is unchanged. Changed in `lib/react/ids/tab/IdsTabs.tsx`, `IdsTabs.module.css`, `lib/lit/ids/src/tab/tabs.element.ts`, `tab.styles.ts`, `storybook/src/components/Tabs.tsx`, `Tabs.module.css`.
 - **Caret icon size:** Overflow trigger caret icon (`moreIcon`) is set to `var(--sizing-size-10, 10px)` width and height.
 - **Selected baseline (Storybook reference):** `storybook/src/components/Tabs.module.css` — selected / overflow-selected use `border-bottom: none`; panel has no top border underlay; `.list::after` continues the row baseline. Required so Primary + dark + `surface=transparent` does not show a bottom line under the selected tab.

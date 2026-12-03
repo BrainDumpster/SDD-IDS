@@ -32,10 +32,10 @@ import React, {
   type ReactElement,
   type ReactNode,
 } from "react";
-import { createPortal } from "react-dom";
 import { IdsBadge } from "../badge";
-import { IdsButton, IdsButtonLeadingIcon } from "../button";
+import { DropdownMenu } from "../dropdown-shared";
 import { IdsIcon } from "../icon";
+import { IdsIconButton } from "../icon-button";
 import styles from "./IdsTabs.module.css";
 
 /* -------------------------------------------------------------------------- */
@@ -77,7 +77,8 @@ export interface IdsTabsProps {
   onAddTab?: () => void;
   /** Default `"Add Tab"`. */
   addTabLabel?: string;
-  /** Enables responsive overflow-to-`More`; default `true`. */
+  /** Retained for API compatibility — responsive overflow-to-`More` is
+   *  always enabled per spec and this value is ignored. */
   overflow?: boolean;
   /** Localized fallback label (default `"More"`). */
   moreLabel?: string;
@@ -273,12 +274,13 @@ export function IdsTabs({
   allowAddTab = false,
   onAddTab,
   addTabLabel = "Add Tab",
-  overflow = true,
   moreLabel = "More",
   onOverflowSelection,
   onItemsChange,
   className,
 }: IdsTabsProps) {
+  // Spec: responsive overflow-to-`More` is always enabled; the `overflow`
+  // prop is retained for API compatibility and ignored.
   const type = resolveType(typeProp, variantProp);
   const surface = resolveSurface(surfaceProp);
   const reactId = useId();
@@ -337,18 +339,36 @@ export function IdsTabs({
     [itemsControlled, onItemsChange],
   );
 
-  const [overflowLabel, setOverflowLabel] = useState<string | null>(null);
-  const [overflowOpen, setOverflowOpen] = useState(false);
-  const [overflowCoords, setOverflowCoords] = useState<{ top: number; left: number } | null>(
-    null,
-  );
-  const [highlightedOverflow, setHighlightedOverflow] = useState(0);
+  const addCounterRef = useRef(0);
+
+  const handleAddTab = useCallback(() => {
+    if (onAddTab) {
+      onAddTab();
+      return;
+    }
+    // Uncontrolled fallback: append a generated tab internally so the
+    // Add Tab button works without a consumer callback (controlled mode
+    // still resolves through commitItems → onItemsChange).
+    const nextIndex = tabs.length + 1;
+    const id = `ids-tab-added-${++addCounterRef.current}`;
+    const label = `Tab ${nextIndex}`;
+    const next: IdsTabItemInput[] = [
+      ...tabs,
+      { id, label, content: `Content for ${label}.` },
+    ];
+    commitItems(next);
+    setActive(id);
+  }, [onAddTab, tabs, commitItems, setActive]);
+
   const [visibleCount, setVisibleCount] = useState(tabs.length);
+  /** Slot count pinned across an overflow-selection swap: only the tab left
+      of the More trigger trades places with the menu selection. */
+  const preserveVisibleCount = useRef<{ count: number; length: number } | null>(null);
+  /** Last measured list width; only a genuine change may release the pin. */
+  const lastContainerWidth = useRef(0);
 
   const listRef = useRef<HTMLDivElement>(null);
   const measureRef = useRef<HTMLDivElement>(null);
-  const moreTriggerRef = useRef<HTMLButtonElement>(null);
-  const overflowMenuRef = useRef<HTMLUListElement>(null);
   const tabButtonMap = useRef(new Map<string, HTMLButtonElement>());
   const addMeasureRef = useRef<HTMLButtonElement>(null);
   const moreMeasureRef = useRef<HTMLButtonElement>(null);
@@ -358,14 +378,21 @@ export function IdsTabs({
       setActive(id);
       onTabSelect?.({ id, label });
       if (source === "overflow") {
-        setOverflowLabel(label);
+        // Swap the selected hidden tab with the last visible tab (the one
+        // next to the overflow trigger); the displaced tab moves into the menu.
+        const idx = tabs.findIndex((t) => t.id === id);
+        if (idx >= visibleCount) {
+          const swapIdx = Math.max(0, visibleCount - 1);
+          const next = [...tabs];
+          next[swapIdx] = tabs[idx]!;
+          next[idx] = tabs[swapIdx]!;
+          preserveVisibleCount.current = { count: visibleCount, length: next.length };
+          commitItems(next);
+        }
         onOverflowSelection?.(id);
-        setOverflowOpen(false);
-      } else {
-        setOverflowLabel(null);
       }
     },
-    [setActive, onTabSelect, onOverflowSelection],
+    [setActive, onTabSelect, onOverflowSelection, tabs, visibleCount, commitItems],
   );
 
   const closeTab = useCallback(
@@ -422,18 +449,19 @@ export function IdsTabs({
     if (enabled.length) focusId(enabled[enabled.length - 1]!);
   }, [getVisibleEnabledIds, focusId]);
 
-  /* Overflow width measurement */
+  /* Overflow width measurement (overflow is always enabled) */
   useLayoutEffect(() => {
-    if (!overflow) {
-      setVisibleCount(tabs.length);
-      return;
-    }
     const list = listRef.current;
     const measure = measureRef.current;
     if (!list || !measure) return;
 
     const recompute = () => {
       const available = list.clientWidth;
+      if (available !== lastContainerWidth.current) {
+        // Genuine container resize — recount honestly.
+        preserveVisibleCount.current = null;
+        lastContainerWidth.current = available;
+      }
       const addW = allowAddTab ? (addMeasureRef.current?.offsetWidth ?? 0) : 0;
       const tabEls = Array.from(
         measure.querySelectorAll<HTMLElement>("[data-measure-tab]"),
@@ -442,6 +470,7 @@ export function IdsTabs({
 
       const totalTabsW = widths.reduce((a, b) => a + b, 0);
       if (totalTabsW + addW <= available) {
+        preserveVisibleCount.current = null;
         setVisibleCount(tabs.length);
         return;
       }
@@ -460,8 +489,13 @@ export function IdsTabs({
       }
       count = Math.max(1, Math.min(count, tabs.length));
 
-      // Visible slots stay leading tabs; overflow selection does not replace them.
-      // Active tab in overflow is reflected via overflow trigger label.
+      // Overflow selection swaps one visible slot 1:1 — the slot count itself
+      // must not shift, or the displaced tab re-enters the row, the selected
+      // tab stays hidden, or the More trigger drops. Pin it across the reorder.
+      const pinned = preserveVisibleCount.current;
+      if (pinned) {
+        count = Math.min(pinned.count, tabs.length);
+      }
       count = Math.max(1, Math.min(count, tabs.length - 1));
       setVisibleCount(count);
     };
@@ -470,17 +504,11 @@ export function IdsTabs({
     const ro = new ResizeObserver(recompute);
     ro.observe(list);
     return () => ro.disconnect();
-  }, [overflow, tabs, allowAddTab, addTabLabel, type]);
-
-  useEffect(() => {
-    if (visibleCount >= tabs.length && overflowLabel !== null) {
-      setOverflowLabel(null);
-    }
-  }, [visibleCount, tabs.length, overflowLabel]);
+  }, [tabs, allowAddTab, addTabLabel, type]);
 
   const visibleTabs = tabs.slice(0, visibleCount);
   const hiddenTabs =
-    overflow && visibleCount < tabs.length ? tabs.slice(visibleCount) : [];
+    visibleCount < tabs.length ? tabs.slice(visibleCount) : [];
 
   const activeTab = tabs.find((t) => t.id === activeItemId) ?? tabs[0];
 
@@ -513,48 +541,9 @@ export function IdsTabs({
     ],
   );
 
-  const closeOverflow = useCallback(() => {
-    setOverflowOpen(false);
-    setOverflowCoords(null);
-  }, []);
-
-  const openOverflow = useCallback(() => {
-    const trigger = moreTriggerRef.current;
-    if (!trigger) return;
-    const rect = trigger.getBoundingClientRect();
-    setOverflowCoords({ top: rect.bottom + 4, left: Math.max(4, rect.right - 160) });
-    setHighlightedOverflow(0);
-    setOverflowOpen(true);
-  }, []);
-
-  useEffect(() => {
-    if (!overflowOpen) return;
-    const onDoc = (event: MouseEvent) => {
-      const t = event.target as Node;
-      if (moreTriggerRef.current?.contains(t)) return;
-      if (overflowMenuRef.current?.contains(t)) return;
-      closeOverflow();
-    };
-    const onKey = (event: globalThis.KeyboardEvent) => {
-      if (event.key === "Escape") closeOverflow();
-    };
-    document.addEventListener("mousedown", onDoc);
-    document.addEventListener("keydown", onKey);
-    return () => {
-      document.removeEventListener("mousedown", onDoc);
-      document.removeEventListener("keydown", onKey);
-    };
-  }, [overflowOpen, closeOverflow]);
-
   const typeClass =
     type === "primary" ? styles["ids-tab-button--primary"] : styles["ids-tab-button--secondary"];
-  const moreTypeClass =
-    type === "primary"
-      ? styles["ids-tabs-overflow-trigger--primary"]
-      : styles["ids-tabs-overflow-trigger--secondary"];
   const addTypeClass = type === "primary" ? styles["ids-tabs-add--primary"] : undefined;
-
-  const overflowSelected = overflowLabel != null;
 
   return (
     <IdsTabsContext.Provider value={ctx}>
@@ -563,7 +552,7 @@ export function IdsTabs({
         data-ids="ids-tabs"
         data-type={type}
         data-surface={surface}
-        data-overflow={overflow ? "true" : "false"}
+        data-overflow="true"
       >
         {/* Measure row */}
         <div className={styles["ids-tabs-measure"]} ref={measureRef} aria-hidden="true">
@@ -593,11 +582,13 @@ export function IdsTabs({
           <button
             type="button"
             ref={moreMeasureRef}
-            className={cx(styles["ids-tabs-overflow-trigger"], moreTypeClass)}
+            className={cx(styles["ids-tab-button"], typeClass)}
             tabIndex={-1}
           >
-            {moreLabel}
-            <span className={styles["ids-tabs-overflow-icon"]} />
+            <span className={styles["ids-tab-button-inner"]}>
+              <span className={styles["ids-tab-button-label"]}>{moreLabel}</span>
+              <span className={styles["ids-tabs-overflow-icon"]} />
+            </span>
           </button>
           {allowAddTab ? (
             <button
@@ -606,7 +597,12 @@ export function IdsTabs({
               className={cx(styles["ids-tabs-add"], addTypeClass)}
               tabIndex={-1}
             >
-              <span className={styles["ids-tabs-add-icon"]} />
+              <IdsIcon
+                shape="state-add-circ-solid-ko"
+                size={16}
+                className={styles["ids-tabs-add-icon"]}
+                color="currentColor"
+              />
               <span className={styles["ids-tabs-add-label"]}>{addTabLabel}</span>
             </button>
           ) : null}
@@ -625,61 +621,51 @@ export function IdsTabs({
             ))}
 
             {hiddenTabs.length > 0 ? (
-              <>
-                <button
-                  ref={moreTriggerRef}
-                  type="button"
-                  className={cx(styles["ids-tabs-overflow-trigger"], moreTypeClass)}
-                  data-ids="ids-tabs-overflow-trigger"
-                  data-selected={overflowSelected ? "true" : "false"}
-                  aria-label="More tabs"
-                  aria-expanded={overflowOpen}
-                  aria-haspopup="menu"
-                  onClick={() => (overflowOpen ? closeOverflow() : openOverflow())}
-                >
-                  {overflowLabel ?? moreLabel}
-                  <IdsIcon
-                    shape="arrow-tri-down-solid"
-                    size={10}
-                    className={styles["ids-tabs-overflow-icon"]}
-                    color="currentColor"
-                  />
-                </button>
-                {overflowOpen && overflowCoords
-                  ? createPortal(
-                      <ul
-                        ref={overflowMenuRef}
-                        className={styles["ids-tabs-overflow-menu"]}
-                        role="menu"
-                        style={{
-                          position: "fixed",
-                          top: overflowCoords.top,
-                          left: overflowCoords.left,
-                        }}
-                      >
-                        {hiddenTabs.map((tab, index) => (
-                          <li key={tab.id} role="none">
-                            <button
-                              type="button"
-                              role="menuitem"
-                              className={styles["ids-tabs-overflow-item"]}
-                              data-highlighted={highlightedOverflow === index ? "true" : "false"}
-                              disabled={tab.disabled}
-                              onMouseEnter={() => setHighlightedOverflow(index)}
-                              onClick={() => {
-                                if (tab.disabled) return;
-                                selectTab(tab.id, tab.label, "overflow");
-                              }}
-                            >
-                              {tab.label}
-                            </button>
-                          </li>
-                        ))}
-                      </ul>,
-                      document.body,
-                    )
-                  : null}
-              </>
+              <span data-ids="ids-tabs-overflow-trigger" style={{ display: "contents" }}>
+                <DropdownMenu
+                  selectionMode="single"
+                  ariaLabel="More tabs"
+                  trigger={
+                    /* DropdownMenu gives the outer Menu.Trigger no styling hook
+                       (triggerReset = all: unset), so the tab look lives on this
+                       content box. Hover/active match it directly; focus-visible
+                       is bridged in the module CSS onto the focused button. */
+                    <span className={cx(styles["ids-tab-button"], typeClass)}>
+                      <span className={styles["ids-tab-button-inner"]}>
+                        <span className={styles["ids-tab-button-label"]}>{moreLabel}</span>
+                        <IdsIcon
+                          shape="arrow-tri-down-solid"
+                          size={10}
+                          className={styles["ids-tabs-overflow-icon"]}
+                          color="currentColor"
+                        />
+                      </span>
+                    </span>
+                  }
+                  items={hiddenTabs.map((tab) => ({
+                    id: tab.id,
+                    value: tab.id,
+                    label: tab.label,
+                    /* Single-select option rows (menuitemradio): required for
+                       the shared keyboard model to find focusable options —
+                       Enter/Space on the More trigger then opens the menu and
+                       moves focus to the selected option (first option when
+                       none is selected), like IdsDropdownSingleSelect. */
+                    selectable: true,
+                    disabled: tab.disabled,
+                    onClick: () => {
+                      if (!tab.disabled) selectTab(tab.id, tab.label, "overflow");
+                    },
+                  }))}
+                  selectedValues={
+                    hiddenTabs.some((t) => t.id === activeItemId) ? [activeItemId] : []
+                  }
+                  side="bottom"
+                  sideOffset={4}
+                  matchTriggerWidth={false}
+                  menuWidth="content"
+                />
+              </span>
             ) : null}
 
             {allowAddTab ? (
@@ -688,10 +674,10 @@ export function IdsTabs({
                 className={cx(styles["ids-tabs-add"], addTypeClass)}
                 data-ids="ids-tabs-add"
                 aria-label={addTabLabel}
-                onClick={() => onAddTab?.()}
+                onClick={handleAddTab}
               >
                 <IdsIcon
-                  shape="state-add-circ-solid"
+                  shape="state-add-circ-solid-ko"
                   size={16}
                   className={styles["ids-tabs-add-icon"]}
                   color="currentColor"
@@ -795,25 +781,22 @@ function TabButtonView({ item }: { item: IdsTabItemInput }) {
         ) : null}
       </span>
       {item.closable ? (
-        <IdsButton
+        /* Design-spec TabClose: IDS Icon Button (ghost neutral · small).
+           stopPropagation on click + keydown so the close control doesn't
+           bubble to the tab's select/Enter-Space handlers. */
+        <IdsIconButton
           className={styles["ids-tab-button-close"]}
-          variant="tertiary"
-          size="medium"
-          iconOnly
+          variant="ghostNeutral"
+          size="small"
+          shape="ctrl-close-16"
           ariaLabel={`Close ${item.label}`}
+          data-slot="ids-tab-button-close"
           onClick={(event) => {
             event.stopPropagation();
             root.closeTab(item.id);
           }}
-        >
-          <IdsButtonLeadingIcon>
-            <IdsIcon
-              shape="ctrl-close-16"
-              size={16}
-              color="var(--color-icon-gray-neutral-base)"
-            />
-          </IdsButtonLeadingIcon>
-        </IdsButton>
+          onKeyDown={(event) => event.stopPropagation()}
+        />
       ) : null}
     </button>
   );

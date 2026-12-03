@@ -15,7 +15,7 @@
 }
 
 .ids-tabs[data-surface="transparent"] .ids-tab-button[aria-selected="true"],
-.ids-tabs[data-surface="transparent"] .ids-tabs-overflow-trigger[data-selected="true"],
+.ids-tabs[data-surface="transparent"] .ids-tabs-overflow-trigger.ids-tabs-overflow-trigger--selected,
 .ids-tabs[data-surface="transparent"] .ids-tabs-overflow-trigger[aria-expanded="true"],
 .ids-tabs[data-surface="transparent"] .ids-tabs-overflow-trigger[aria-expanded="true"]:hover {
   background: transparent;
@@ -142,7 +142,9 @@
    keeps the ring above sibling dividers. */
 .ids-tab-button:focus-visible {
   outline: none;
-  z-index: 1;
+  /* Above the selected tab (z-index: 1) so the outer ring isn't clipped by a
+     selected sibling that paints later in DOM order. */
+  z-index: 2;
   border-radius: var(--corner-radius-radius-2);
   background-color: var(--color-background-brand-lighter-slate);
   box-shadow:
@@ -174,7 +176,8 @@
 
 .ids-tab-button[aria-selected="true"]:focus-visible {
   /* [aria-selected] ties the base focus rule at 0,2,0 and comes later — this
-     combined selector wins the tinted focus background. */
+     combined selector wins the tinted focus background and the focus z-index. */
+  z-index: 2;
   background-color: var(--color-background-brand-lighter-slate);
 }
 
@@ -227,13 +230,11 @@
   line-height: var(--font-line-height-line-height-20);
 }
 
+/* TabClose — IdsIconButton (ghostNeutral · small): owns the 24×24 shell,
+   ctrl-close-16 glyph, states, and focus ring; no forced sizing needed. */
 .ids-tab-button-close {
-  box-sizing: border-box;
-  width: var(--sizing-size-24) !important;
-  min-width: var(--sizing-size-24) !important;
-  height: var(--sizing-size-24) !important;
-  min-height: var(--sizing-size-24) !important;
-  padding: var(--padding-padding-4) !important;
+  flex-shrink: 0;
+  align-self: center;
 }
 
 .ids-tabs-overflow-trigger {
@@ -277,13 +278,13 @@
   z-index: 0;
 }
 
-.ids-tabs-overflow-trigger--primary:not([data-selected="true"])::before {
+.ids-tabs-overflow-trigger--primary:not(.ids-tabs-overflow-trigger--selected)::before {
   top: 50%;
   height: 24px;
   transform: translateY(-50%);
 }
 
-.ids-tabs-overflow-trigger--primary[data-selected="true"]::before {
+.ids-tabs-overflow-trigger--primary.ids-tabs-overflow-trigger--selected::before {
   top: 2px;
   height: 36px;
   transform: none;
@@ -294,7 +295,7 @@
   color: var(--color-text-gray-neutral-strong);
 }
 
-.ids-tabs-overflow-trigger:active:not([data-selected="true"]) {
+.ids-tabs-overflow-trigger:active:not(.ids-tabs-overflow-trigger--selected) {
   background: var(--color-background-brand-light-slate);
   color: var(--color-text-brand-strong);
 }
@@ -310,14 +311,14 @@
   background: transparent;
 }
 
-.ids-tabs-overflow-trigger[data-selected="true"] {
+.ids-tabs-overflow-trigger.ids-tabs-overflow-trigger--selected {
   color: var(--color-text-brand-strong);
   border-bottom: none;
   padding-bottom: calc(9px + var(--border-width-border-1));
   z-index: 1;
 }
 
-.ids-tabs-overflow-trigger--secondary[data-selected="true"]::before {
+.ids-tabs-overflow-trigger--secondary.ids-tabs-overflow-trigger--selected::before {
   content: "";
   position: absolute;
   left: 0;
@@ -328,7 +329,7 @@
   bottom: 0;
 }
 
-.ids-tabs-overflow-trigger--primary[data-selected="true"] {
+.ids-tabs-overflow-trigger--primary.ids-tabs-overflow-trigger--selected {
   border-bottom: none;
   padding-bottom: calc(9px + var(--border-width-border-1));
   box-shadow: inset 0 var(--border-width-border-2, 2px) 0 0 var(--color-border-brand-strong);
@@ -336,14 +337,17 @@
 
 .ids-tabs-overflow-trigger:focus-visible {
   outline: none;
-  z-index: 1;
+  z-index: 2;
+  /* Unselected-tab focus: tinted background + double ring (selected keeps its
+     brand indicator via the variant rules below). */
+  background-color: var(--color-background-brand-lighter-slate);
   border-radius: var(--corner-radius-radius-2);
   box-shadow:
     0 0 0 var(--scale-2) var(--color-background-surface-component),
     0 0 0 var(--scale-4) var(--color-border-brand-base);
 }
 
-.ids-tabs-overflow-trigger--primary[data-selected="true"]:focus-visible {
+.ids-tabs-overflow-trigger--primary.ids-tabs-overflow-trigger--selected:focus-visible {
   box-shadow:
     inset 0 var(--border-width-border-2, 2px) 0 0 var(--color-border-brand-strong),
     0 0 0 var(--scale-2) var(--color-background-surface-component),
@@ -357,61 +361,26 @@
   flex-shrink: 0;
 }
 
-.ids-tabs-overflow-menu {
-  position: absolute;
-  z-index: 20;
-  background: var(--color-background-surface-component);
-  border: var(--border-width-border-1) solid var(--color-border-gray-neutral-lighter);
-  box-shadow:
-    var(--shadow-drop-shadow-8-x) var(--shadow-drop-shadow-8-y)
-    var(--shadow-drop-shadow-8-blur) var(--shadow-drop-shadow-8-color);
-  min-width: 160px;
-  overflow: hidden;
-  margin: 0;
-  padding: 0;
-  list-style: none;
+/* Label + icon inside the DropdownMenu trigger's measure span. */
+.ids-tabs-overflow-trigger-inner {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-space-8);
+  min-width: 0;
 }
 
-.ids-tabs-overflow-item {
-  all: unset;
-  box-sizing: border-box;
-  display: block;
-  width: 100%;
-  padding: var(--padding-padding-8) var(--padding-padding-12);
-  color: var(--color-text-gray-neutral-strong);
-  font-size: var(--font-size-body-2);
-  line-height: var(--font-line-height-line-height-20);
-  cursor: pointer;
-  font-family: inherit;
-}
-
-.ids-tabs-overflow-item:hover:not(:disabled),
-.ids-tabs-overflow-item[data-highlighted="true"]:not(:disabled) {
-  /* IDS theme omits n-tabs-x-hover; fall back to brand-lighter-slate. */
-  background: var(
-    --color-background-n-tabs-x-hover,
-    var(--color-background-brand-lighter-slate)
-  );
-  color: var(--color-text-gray-neutral-strong);
-}
-
-.ids-tabs-overflow-item:active:not(:disabled) {
-  background: var(--color-background-brand-light-slate);
-  color: var(--color-text-brand-strong);
-}
-
-.ids-tabs-overflow-item:focus-visible:not(:disabled) {
+/* The overflow trigger's outer element is the shared Menu.Trigger (all: unset
+   — no styling hook), so the visible tab box is its content span carrying
+   .ids-tab-button. Keyboard focus lands on the unstyled button, not the box;
+   mirror the tab focus-visible ring onto the box when the button is focused. */
+.ids-tabs [data-ids="ids-tabs-overflow-trigger"] :focus-visible .ids-tab-button {
   outline: none;
-  background: var(
-    --color-background-n-tabs-x-hover,
-    var(--color-background-brand-lighter-slate)
-  );
-  box-shadow: inset 0 0 0 var(--border-width-border-1) var(--color-border-brand-base);
-}
-
-.ids-tabs-overflow-item:disabled {
-  color: var(--color-text-gray-disabled);
-  cursor: not-allowed;
+  z-index: 2;
+  border-radius: var(--corner-radius-radius-2);
+  background-color: var(--color-background-brand-lighter-slate);
+  box-shadow:
+    0 0 0 var(--scale-2) var(--color-background-surface-component),
+    0 0 0 var(--scale-4) var(--color-border-brand-base);
 }
 
 .ids-tabs-add {
@@ -456,7 +425,7 @@
 
 .ids-tabs-add:focus-visible {
   outline: none;
-  z-index: 1;
+  z-index: 2;
   border-radius: var(--corner-radius-radius-2);
   box-shadow:
     0 0 0 var(--scale-2) var(--color-background-surface-component),
