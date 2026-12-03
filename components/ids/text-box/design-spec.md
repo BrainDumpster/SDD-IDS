@@ -37,7 +37,7 @@
   - `large`: control height `40px`
   - `small`: control height `32px`
 - Text area sample height: `150px` total component height (control plus helper row).
-- `TextBoxTextArea` fills the control's content height (`align-self: stretch`; `resize: none`).
+- `TextBoxTextArea` fills the control's content height (`align-self: stretch`); the user can drag it taller via the bottom-right grip (`resize: vertical`, height only).
 - Horizontal insets:
   - input/text area control: `16px` left and right
   - control content gap: `10px` (text-to-icon)
@@ -45,8 +45,9 @@
   - control to helper row: `4px`
   - helper row icon-to-text gap: `8px`
 - Error text: single-line only (`white-space: nowrap`); does not truncate/ellipsis (overflows visibly if wider than the control).
-- Label (optional; left position only):
-  - label and field group in a row, gap `16px`, aligned to top
+- Label (optional; `labelPosition` — `left` default, or `top`):
+  - `left`: label and field group in a row, gap `16px`, aligned to top
+  - `top`: label stacked above the field group, column, no extra gap (the label's own vertical padding supplies the spacing)
   - label vertical padding: `10px` top and bottom for `large` (40px control), `6px` top and bottom for `small` (32px control)
   - label text-to-`*` gap: `2px`
   - label-to-info-icon gap: `8px`
@@ -195,7 +196,7 @@ Variant matrix:
 - Per-slot style contract:
   - `TextBoxControl` owns all border/background state styling; `border-radius: var(--text-box-control-radius)`; no focus ring.
   - text field slot is transparent, borderless, inherits typography/color tokens.
-  - `TextBoxTextArea` fills the control's content height (`align-self: stretch`) with `resize: none`.
+  - `TextBoxTextArea` fills the control's content height (`align-self: stretch`) and is vertically resizable (`resize: vertical`, bottom-right grip).
   - `TextBoxErrorText` is single-line (`white-space: nowrap`) and does not truncate with ellipsis.
   - helper/error row is always outside control with 4px vertical gap.
 - Behavior contract:

@@ -12,6 +12,13 @@
   width: 100%;
 }
 
+/* Figma: label on top stacks above the field with no extra gap (the label's
+   own vertical padding supplies the spacing). */
+.ids-text-box-field[data-label-position="top"] {
+  flex-direction: column;
+  gap: var(--spacing-space-none, 0);
+}
+
 .ids-text-box {
   display: flex;
   flex-direction: column;
@@ -39,6 +46,21 @@
   color: var(--color-text-gray-neutral-strong);
 }
 
+.ids-text-box-label-info-icon {
+  align-items: center;
+  color: var(--color-icon-gray-neutral-base);
+  display: inline-flex;
+  flex: 0 0 auto;
+  height: 16px;
+  width: 16px;
+}
+
+.ids-text-box-label-info-icon > * {
+  display: block;
+  height: 16px;
+  width: 16px;
+}
+
 .ids-text-box-control {
   align-items: center;
   background: var(--color-background-surface-component);
@@ -62,12 +84,35 @@
 }
 
 .ids-text-box-control--text-area {
-  align-items: flex-start;
+  /* Field fills the control edge-to-edge so its resize grip sits in the
+     control's bottom-right corner; the text inset moves onto the field. */
+  align-items: stretch;
+  gap: 0;
   /* Sample total ~150px = control + 4px gap + helper row (~20px) → control ~126px */
   min-height: 126px;
   height: auto;
-  padding-bottom: var(--padding-padding-10);
-  padding-top: 9px;
+  padding: 0;
+}
+
+/* Text area can be dragged taller via the bottom-right corner grip (height only);
+   the min-height floors it at the default so it never shrinks below the sample. */
+.ids-text-box-control--text-area .ids-text-box-value {
+  align-self: stretch;
+  box-sizing: border-box;
+  min-height: 124px;
+  padding: 9px var(--padding-padding-16) var(--padding-padding-10);
+  resize: vertical;
+}
+
+/* Clear the top-right suffix icon when one is shown. */
+.ids-text-box-control--text-area:has(.ids-text-box-suffix-icon) .ids-text-box-value {
+  padding-right: 40px;
+}
+
+.ids-text-box-control--text-area .ids-text-box-suffix-icon {
+  position: absolute;
+  right: var(--padding-padding-16);
+  top: 9px;
 }
 
 .ids-text-box-control:hover:not([data-state="disabled"]):not([data-state="error"]) {
