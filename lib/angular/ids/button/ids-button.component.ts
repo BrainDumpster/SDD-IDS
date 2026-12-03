@@ -30,8 +30,8 @@ export class IdsButtonComponent {
   @Input() variant: ButtonVariant = BUTTON_SPEC_ACCURATE_DEFAULTS.variant;
   /** Design-spec: `small` | `medium` | `large` (aliases `sm` | `md` | `lg` accepted). */
   @Input() size: ButtonSizeInput = BUTTON_SPEC_ACCURATE_DEFAULTS.size;
-  @Input() disabled = BUTTON_SPEC_ACCURATE_DEFAULTS.disabled;
-  @Input() loading = BUTTON_SPEC_ACCURATE_DEFAULTS.loading;
+  @Input() disabled: boolean = BUTTON_SPEC_ACCURATE_DEFAULTS.disabled;
+  @Input() loading: boolean = BUTTON_SPEC_ACCURATE_DEFAULTS.loading;
   @Input() ariaLabel = "";
   @Input() type: "button" | "submit" | "reset" = "button";
 
