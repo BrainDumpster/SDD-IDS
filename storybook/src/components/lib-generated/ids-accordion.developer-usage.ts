@@ -8,7 +8,7 @@ Expandable panel group for sectioned content. Supports single- or multi-expand, 
 \`\`\`
 IdsAccordion
   IdsAccordionItem
-    IdsAccordionHeader          ← title + chevron (trigger surface)
+    IdsAccordionHeader          ← title + chevron icon button (IdsIconButton ghost neutral · small; the focusable trigger control)
     IdsAccordionBody            ← alias: IdsAccordionPanel
       IdsAccordionContent       ← inner content card (optional chrome)
 \`\`\`
@@ -179,7 +179,8 @@ export const ACCORDION_STORY_SOURCE_CODE = `<IdsAccordion
     <IdsAccordionHeader title="Network configuration" />
     <IdsAccordionBody>
       <IdsAccordionContent>
-        Configure network policies and service endpoints for this workspace.
+        {/* Figma .SwapContent placeholder card — example panel content */}
+        <SwapContentCard />
       </IdsAccordionContent>
     </IdsAccordionBody>
   </IdsAccordionItem>
@@ -188,16 +189,16 @@ export const ACCORDION_STORY_SOURCE_CODE = `<IdsAccordion
     <IdsAccordionHeader title="Security controls" />
     <IdsAccordionBody>
       <IdsAccordionContent>
-        Manage access rules, authentication options, and audit controls.
+        <SwapContentCard />
       </IdsAccordionContent>
     </IdsAccordionBody>
   </IdsAccordionItem>
 
-  <IdsAccordionItem value="integrations" disabled>
+  <IdsAccordionItem value="integrations">
     <IdsAccordionHeader title="Integrations" />
     <IdsAccordionBody>
       <IdsAccordionContent>
-        Connect external systems and event pipelines.
+        <SwapContentCard />
       </IdsAccordionContent>
     </IdsAccordionBody>
   </IdsAccordionItem>
