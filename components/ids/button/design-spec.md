@@ -49,7 +49,7 @@ Figma component properties (text Button set `9662:25120`):
 - Focus ring geometry (focus-visible) — **dual drop shadows** on `ButtonRoot` (not `::after`, not `outline`). Use **Figma tokens only** (no invented `--button-focus-*` aliases):
   - Inner gap ring spread: `var(--scale-2)` — Figma `Focus Drop Shadow/Spread/Inner Ring` → `Scale/2`
   - Outer brand ring spread: `var(--scale-4)` — Figma `Focus Drop Shadow/Spread/Outer Ring` → `Scale/4`
-  - Gap paint: `var(--color-border-gray-white)` — Figma `Color/Border/Focus/Ring 1` resolves to **White** in light (Figma WEB codeSyntax on Ring 1 incorrectly says `brand-base`; do not follow that for the gap)
+  - Gap paint: `var(--color-border-focus-ring-1)` — Figma `Color/Border/Focus/Ring 1`. **Theme-aware**: resolves to **White** in light and to the dark surface (`#111619`) in dark, so the gap always reads against the page background (Figma WEB codeSyntax on Ring 1 incorrectly says `brand-base`; do not follow that for the gap). Do **not** use `--color-border-gray-white` here — it stays white in dark and produces a wrong white gap.
   - Outer paint: `var(--color-border-brand-base)` — Figma `Color/Border/Focus/Ring 2`
   - Rings follow the control corner radius; legacy Figma `focus` rectangle layer is **hidden** — do not implement it
 
@@ -60,7 +60,7 @@ Figma component properties (text Button set `9662:25120`):
 | `ButtonRoot` | `border-radius` | `var(--button-control-radius)` → `var(--corner-radius-radius-2)` (**2px**) | `9662:25507` | text Button Primary Large Focus family; `Corner Radius/radius-2` |
 | Focus rings | inner spread | `var(--scale-2)` (**2px**) | `9662:25507` | `Focus Drop Shadow/Spread/Inner Ring` → `Scale/2` |
 | Focus rings | outer spread | `var(--scale-4)` (**4px**) | `9662:25507` | `Focus Drop Shadow/Spread/Outer Ring` → `Scale/4` |
-| Focus rings | gap color | `var(--color-border-gray-white)` | `9662:25507` | Inner DROP_SHADOW → `Color/Border/Focus/Ring 1` → White |
+| Focus rings | gap color | `var(--color-border-focus-ring-1)` | `9662:25507` | Inner DROP_SHADOW → `Color/Border/Focus/Ring 1` → White (light) / `#111619` (dark surface) |
 | Focus rings | outer color | `var(--color-border-brand-base)` | `9662:25507` | Outer DROP_SHADOW → `Color/Border/Focus/Ring 2` |
 
 **Geometry authoring rules (mandatory):**
@@ -80,7 +80,7 @@ Only programme-overridable control shell radius uses a component alias. Focus ge
 | `--button-control-radius` | `var(--corner-radius-radius-2)` — Figma `Corner Radius/radius-2` (programme override point only) |
 | Focus inner spread | `var(--scale-2)` — Figma `Scale/2` |
 | Focus outer spread | `var(--scale-4)` — Figma `Scale/4` |
-| Focus gap paint | `var(--color-border-gray-white)` — Figma Ring 1 → White |
+| Focus gap paint | `var(--color-border-focus-ring-1)` — Figma Ring 1 → White (light) / `#111619` (dark) |
 | Focus outer paint | `var(--color-border-brand-base)` — Figma Ring 2 |
 
 - Core primary tokens:
