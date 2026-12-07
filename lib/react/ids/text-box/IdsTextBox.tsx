@@ -96,6 +96,10 @@ export interface IdsTextBoxProps {
   state?: IdsTextBoxState;
   label?: string;
   showLabel?: boolean;
+  /** Label placement relative to the field (Figma: Left default, Top). */
+  labelPosition?: "left" | "top";
+  /** Render the info icon after the label text (Figma Form Label `showInfoIcon`). */
+  showInfoIcon?: boolean;
   required?: boolean;
   placeholder?: string;
   value?: string;
@@ -190,6 +194,8 @@ export function IdsTextBox({
   state: stateProp = "default",
   label,
   showLabel = true,
+  labelPosition = "left",
+  showInfoIcon = false,
   required = false,
   placeholder,
   value,
@@ -345,6 +351,7 @@ export function IdsTextBox({
     <div
       className={cx(styles["ids-text-box-field"], className)}
       data-ids="ids-text-box-field"
+      data-label-position={labelPosition === "top" ? "top" : "left"}
     >
       <label
         className={styles["ids-text-box-label"]}
@@ -359,6 +366,15 @@ export function IdsTextBox({
             aria-hidden="true"
           >
             *
+          </span>
+        ) : null}
+        {showInfoIcon ? (
+          <span
+            className={styles["ids-text-box-label-info-icon"]}
+            data-ids="ids-text-box-label-info-icon"
+            aria-hidden="true"
+          >
+            <IdsIcon shape="info-circ-solid" size={16} variant="img" />
           </span>
         ) : null}
       </label>
