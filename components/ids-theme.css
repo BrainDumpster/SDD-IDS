@@ -306,6 +306,7 @@ html[data-design-system="ids"], body[data-design-system="ids"] {
   --color-border-gray-neutral-stronger: #252525;
   --color-border-gray-neutral-transparent-base: rgba(255,255,255,0.00);
   --color-border-gray-white: #ffffff;
+  --color-border-focus-ring-1: #ffffff;
   --color-border-secondary-berry-base: #a10061;
   --color-border-secondary-berry-light: #d894bd;
   --color-border-secondary-berry-light-base: #bd4c90;
@@ -866,6 +867,7 @@ html[data-design-system="ids"][data-theme="dark"], body[data-design-system="ids"
   --color-border-gray-neutral-stronger: #b8c1c9;
   --color-border-gray-neutral-transparent-base: #8898a5;
   --color-border-gray-white: #ffffff;
+  --color-border-focus-ring-1: #111619;
   --color-border-secondary-berry-base: #bd4c90;
   --color-border-secondary-berry-light: #bd4c90;
   --color-border-secondary-berry-light-base: #6a0040;
